@@ -37,6 +37,44 @@ function UploadForm() {
         });
     };
 
+    // const submitForm = async (event) => {
+    //     event.preventDefault();
+    //     if (!imageDataUrls.length) { alert("Please select at least one image."); return; }
+    //     if (!window.confirm("Do you really want to submit the form?")) return;
+
+    //     const payload = { scan: imageDataUrls };
+    //     try {
+    //         const response = await fetch("/backside/documents.PHP", {
+    //             method: "POST",
+    //             headers: { "Content-Type": "application/json" },
+    //             body: JSON.stringify(payload),
+    //         });
+    //         if (!response.ok) { const err = (await response.json()).error; alert(err?.message || 'Failed'); return; }
+    //         // Read stream
+    //         const reader = response.body.getReader();
+    //         const decoder = new TextDecoder();
+    //         let fullData = '';
+
+    //         while (true) {
+    //             const { done, value } = await reader.read();
+    //             if (done) break;
+    //             const chunk = decoder.decode(value);
+    //             fullData += chunk;
+    //             try {
+    //                 const partial = JSON.parse(fullData);
+    //                 setProgress(partial.summary || 'Processing...');  // Show summary or metadata
+    //             } catch { setProgress('Processing...'); }
+    //         }
+
+    //         const data = JSON.parse(fullData);
+    //         alert('Document created successfully!');
+    //         navigate(`/document/${data._id}`);
+    //     } catch (err) {
+    //         console.error(err);
+    //         alert('Upload failed: ' + err.message);
+    //     }
+    // };
+
     const submitForm = async (event) => {
         event.preventDefault();
         if (!imageDataUrls.length) { alert("Please select at least one image."); return; }
@@ -44,31 +82,26 @@ function UploadForm() {
 
         const payload = { scan: imageDataUrls };
         try {
+            setProgress('Processing...');  // Show initial progress
             const response = await fetch("/backside/documents.PHP", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload),
             });
-            if (!response.ok) { const err = (await response.json()).error; alert(err?.message || 'Failed'); return; }
-            // Read stream
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let fullData = '';
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                const chunk = decoder.decode(value);
-                fullData += chunk;
-                setProgress(fullData);  // Update UI with partial JSON (parse if needed)
+            if (!response.ok) {
+                const err = await response.json();
+                alert(err?.message || 'Failed');
+                return;
             }
 
-            const data = JSON.parse(fullData);
+            const data = await response.json();  // Directly parse as JSON
+            setProgress('');  // Clear progress
             alert('Document created successfully!');
             navigate(`/document/${data._id}`);
         } catch (err) {
             console.error(err);
             alert('Upload failed: ' + err.message);
+            setProgress('');  // Clear on error
         }
     };
 
